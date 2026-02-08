@@ -97,6 +97,7 @@ def get_custom_reward_fn(config: DictConfig) -> Optional[RawRewardFn]:
 
 
 def load_reward_manager(
+    reward_api: str, use_reward_api: bool, 
     config: DictConfig, tokenizer: Any, num_examine: int, **reward_kwargs: Any
 ) -> AbstractRewardManager:
     """
@@ -159,6 +160,8 @@ def load_reward_manager(
     if RewardManagerBase is not None and issubclass(reward_manager_cls, RewardManagerBase):
         # RewardManagerBase-based managers use a different signature
         return reward_manager_cls(
+            reward_api=reward_api, 
+            use_reward_api=use_reward_api, 
             config=config,
             tokenizer=tokenizer,
             compute_score=final_compute_score,
@@ -167,6 +170,8 @@ def load_reward_manager(
     else:
         # Traditional AbstractRewardManager-based managers
         return reward_manager_cls(
+            reward_api=reward_api, 
+            use_reward_api=use_reward_api, 
             tokenizer=tokenizer,
             num_examine=num_examine,
             compute_score=final_compute_score,

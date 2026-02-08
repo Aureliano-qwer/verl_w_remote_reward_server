@@ -5,6 +5,8 @@ defaults:
 use_reward_loop: True
 reward_manager: naive
 enable: False
+reward_api: <这是默认API url，你应该设置reward_api参数来指定>
+use_reward_api: False
 
 # Whether to deploy the model to a separate resource pool.
 enable_resource_pool: False
