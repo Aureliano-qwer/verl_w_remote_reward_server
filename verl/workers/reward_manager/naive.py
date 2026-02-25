@@ -98,7 +98,8 @@ class NaiveRewardManager(AbstractRewardManager):
         tokenizer,
         num_examine,
         compute_score=None,
-        reward_fn_key="data_source"
+        reward_fn_key="data_source",
+        mode="train"
     ) -> None:
         """
         Initialize the NaiveRewardManager instance.
@@ -116,10 +117,11 @@ class NaiveRewardManager(AbstractRewardManager):
         self.num_examine = num_examine 
         self.compute_score = compute_score or default_compute_score
         self.reward_fn_key = reward_fn_key 
+        self.mode = mode
         
         # === [补丁 1: 防崩溃] 预设 Key ===
         # 强制告诉 Trainer 我们有哪些指标，防止因超时导致 Key 丢失引发崩溃
-        self.observed_keys: Set[str] = {"judge", "format"}
+        self.observed_keys: Set[str] = {"final_score"}
 
     # === [优化 2] 增加 session 参数 (保留你的原版方法) ===
     async def async_compute_score(
@@ -190,11 +192,18 @@ class NaiveRewardManager(AbstractRewardManager):
             sequences = torch.cat((valid_prompt_ids, valid_response_ids))
             sequences_str = self.tokenizer.decode(sequences)
             ground_truth = data_item.non_tensor_batch["reward_model"]["ground_truth"]
-            data_source = data_item.non_tensor_batch["data_source"]
+            original_source = data_item.non_tensor_batch["data_source"]
             extra_info = data_item.non_tensor_batch.get("extra_info", {})
             prompt_str = self.tokenizer.decode(valid_prompt_ids)
             response_str = self.tokenizer.decode(valid_response_ids)
             response_str = response_str.split("</think>")[-1]
+            
+            
+            # 自动加上后缀！
+            # 如果 mode 是 "test"，它就会变成 "baseline3_test"
+            # 如果 mode 是 "train"，它就会变成 "baseline3_train"
+            # 这样 Server 端就能识别了！
+            data_source = f"{original_source}_{self.mode}"
 
             scorefuncinput_list.append(
                 CallScoreFuncInput(
@@ -212,7 +221,7 @@ class NaiveRewardManager(AbstractRewardManager):
         # === [补丁 3: 降并发] ===
         # 强制降为 16，这是解决卡顿和显存Swap的关键！
         score_funcoutput_list = asyncio.run(
-            self.batch_compute_scores(scorefuncinput_list, max_concurrency=64)
+            self.batch_compute_scores(scorefuncinput_list, max_concurrency=512)
         )
 
         # === [新增功能: 失败率监控] ===

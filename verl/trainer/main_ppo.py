@@ -317,12 +317,12 @@ class TaskRunner:
         reward_fn = load_reward_manager(
             reward_api=reward_api, 
             use_reward_api=use_reward_api, 
-            config=config, tokenizer=tokenizer, num_examine=0, **config.reward_model.get("reward_kwargs", {})
+            config=config, tokenizer=tokenizer, num_examine=0, mode="train", **config.reward_model.get("reward_kwargs", {})
         )
         val_reward_fn = load_reward_manager(
             reward_api=reward_api, 
             use_reward_api=use_reward_api, 
-            config=config, tokenizer=tokenizer, num_examine=1, **config.reward_model.get("reward_kwargs", {})
+            config=config, tokenizer=tokenizer, num_examine=1, mode="test", **config.reward_model.get("reward_kwargs", {})
         )
 
         resource_pool_manager = self.init_resource_pool_mgr(config)
